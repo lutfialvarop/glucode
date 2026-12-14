@@ -21,6 +21,7 @@ import com.lutfialvarop.glucode.ui.chatbot.ChatbotScreen
 import com.lutfialvarop.glucode.ui.home.CardLibraryScreen
 import com.lutfialvarop.glucode.ui.home.HomeScreen
 import com.lutfialvarop.glucode.ui.home.NutritionExpandedScreen
+import com.lutfialvarop.glucode.ui.home.NutritionHistoryDetailScreen
 import com.lutfialvarop.glucode.ui.profile.ProfileScreen
 import com.lutfialvarop.glucode.ui.scan.ScanScreen
 import com.lutfialvarop.glucode.utils.SetStatusBarColor
@@ -82,6 +83,7 @@ fun App() {
 
                 // SEMUA STATE NAVIGASI INTERNAL
                 var showNutritionDetail by remember { mutableStateOf(false) }
+                var showNutritionHistory by remember { mutableStateOf(false) }
                 var showCreateCardDialog by remember { mutableStateOf(false) }
                 var showProfileScreen by remember { mutableStateOf(false) }
                 var showCardLibrary by remember { mutableStateOf(false) }
@@ -95,9 +97,16 @@ fun App() {
                     SystemBackHandler { showCardLibrary = false }
                     CardLibraryScreen(onBackClick = { showCardLibrary = false })
 
+                } else if (showNutritionHistory) {
+                    SystemBackHandler { showNutritionHistory = false }
+                    NutritionHistoryDetailScreen(onBackClick = { showNutritionHistory = false })
+
                 } else if (showNutritionDetail) {
                     SystemBackHandler { showNutritionDetail = false }
-                    NutritionExpandedScreen(onBackClick = { showNutritionDetail = false })
+                    NutritionExpandedScreen(
+                        onBackClick = { showNutritionDetail = false },
+                        onSeeAllHistoryClick = { showNutritionHistory = true }
+                    )
 
                 } else {
                     SetStatusBarColor(GreenPrimary)

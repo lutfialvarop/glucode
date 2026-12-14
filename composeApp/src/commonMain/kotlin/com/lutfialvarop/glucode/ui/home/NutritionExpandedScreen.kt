@@ -45,7 +45,8 @@ data class CalendarDay(val dayName: String, val date: Int, val fullDateString: S
 
 @Composable
 fun NutritionExpandedScreen(
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onSeeAllHistoryClick: () -> Unit = {}
 ) {
     // 1. Tarik Data Database & Settings
     val foodRecords by LocalDatabase.historyFlow.collectAsState()
@@ -175,7 +176,13 @@ fun NutritionExpandedScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(currentMonthStr, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("Lihat Semua >", color = GreenPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Lihat Semua >",
+                            color = GreenPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { onSeeAllHistoryClick() }
+                        )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
 
