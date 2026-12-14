@@ -174,6 +174,11 @@ fun BmiScreen(onGoalSet: () -> Unit) {
                         autoFat = ((autoCalories * 0.25f) / 9f).toInt() // 25% kalori dari lemak
                         autoSugar = 50 // Batas aman standar WHO
                         autoNatrium = 2000 // Batas standar Kementerian Kesehatan
+
+                        manualCal = autoCalories.toString()
+                        manualFat = autoFat.toString()
+                        manualSugar = autoSugar.toString()
+                        manualNatrium = autoNatrium.toString()
                     }
                 },
                 enabled = weight.isNotEmpty() && height.isNotEmpty() && userAge != null,
@@ -183,10 +188,11 @@ fun BmiScreen(onGoalSet: () -> Unit) {
             ) { Text("Hitung Rekomendasi", fontWeight = FontWeight.Bold, color = Color.White) }
 
             if (calculatedBmi != null) {
+                val bmiRounded = ((calculatedBmi!! * 10f).toInt() / 10f).toString()
                 Spacer(modifier = Modifier.height(24.dp))
                 Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Hasil Rekomendasi Anda:", fontWeight = FontWeight.Bold, color = GreenPrimary)
+                        Text("BMI: $bmiRounded • Hasil Rekomendasi Anda:", fontWeight = FontWeight.Bold, color = GreenPrimary)
                         Spacer(modifier = Modifier.height(16.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Kalori: ${autoCalories} kkal", color = Color.DarkGray)
