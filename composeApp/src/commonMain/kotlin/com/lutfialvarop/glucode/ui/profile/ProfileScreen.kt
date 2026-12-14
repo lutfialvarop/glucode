@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.*
@@ -23,13 +25,24 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lutfialvarop.glucode.SystemBackHandler
 import com.lutfialvarop.glucode.theme.*
 import com.lutfialvarop.glucode.ui.components.DetailHeader
+import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.m3.markdownTypography
+import glucode.composeapp.generated.resources.Res
 
 @Composable
 fun ProfileScreen(onBackClick: () -> Unit) {
     // STATE: Untuk menampilkan Pop-up Konfirmasi Log Out
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showPrivacyPolicy by remember { mutableStateOf(false) }
+
+    if (showPrivacyPolicy) {
+        SystemBackHandler { showPrivacyPolicy = false }
+        ReadOnlyPrivacyPolicyScreen(onBackClick = { showPrivacyPolicy = false })
+        return
+    }
 
     Column(
         modifier = Modifier
@@ -92,7 +105,7 @@ fun ProfileScreen(onBackClick: () -> Unit) {
                     ProfileMenuItem(icon = Icons.Outlined.PersonOutline, label = "Support", onClick = {})
                     HorizontalDivider(color = DividerColor, modifier = Modifier.padding(horizontal = 16.dp))
 
-                    ProfileMenuItem(icon = Icons.Outlined.Lock, label = "Privacy", onClick = {})
+                    ProfileMenuItem(icon = Icons.Outlined.Lock, label = "Privacy", onClick = { showPrivacyPolicy = true })
                     HorizontalDivider(color = DividerColor, modifier = Modifier.padding(horizontal = 16.dp))
 
                     ProfileMenuItem(icon = Icons.Outlined.ChatBubbleOutline, label = "Feedback", onClick = {})
@@ -175,5 +188,68 @@ fun ProfileMenuItem(icon: ImageVector, label: String, onClick: () -> Unit) {
         Icon(icon, contentDescription = label, tint = Color.Black)
         Spacer(modifier = Modifier.width(16.dp))
         Text(label, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Color.Black)
+    }
+}
+
+@Composable
+private fun ReadOnlyPrivacyPolicyScreen(onBackClick: () -> Unit) {
+    var privacyPolicyText by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        try {
+            privacyPolicyText = Res.readBytes("files/privacy_policy.md").decodeToString()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            privacyPolicyText = "**Gagal memuat Kebijakan Privasi.**"
+        } finally {
+            isLoading = false
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BackgroundLight)
+    ) {
+        DetailHeader(
+            title = "Kebijakan Privasi",
+            onBackClick = onBackClick,
+            backgroundColor = GreenPrimary
+        )
+
+        Card(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(20.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = CardBackground),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(16.dp),
+                contentAlignment = if (isLoading) Alignment.Center else Alignment.TopStart
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(color = GreenPrimary)
+                } else {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        Markdown(
+                            content = privacyPolicyText,
+                            typography = markdownTypography(
+                                h1 = MaterialTheme.typography.headlineLarge,
+                                h2 = MaterialTheme.typography.headlineMedium,
+                                h3 = MaterialTheme.typography.headlineSmall,
+                                h4 = MaterialTheme.typography.titleLarge,
+                                h5 = MaterialTheme.typography.titleMedium,
+                                h6 = MaterialTheme.typography.titleSmall,
+                                text = MaterialTheme.typography.bodyMedium,
+                                code = MaterialTheme.typography.bodySmall
+                            )
+                        )
+                    }
+                }
+            }
+        }
     }
 }
