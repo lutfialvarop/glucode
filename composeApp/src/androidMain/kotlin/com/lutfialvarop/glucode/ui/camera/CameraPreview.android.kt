@@ -68,12 +68,15 @@ actual class CameraController(private val context: Context) {
                 override fun onCaptureSuccess(image: ImageProxy) {
                     val bytes = imageProxyToByteArray(image, mirrorHorizontally = _isFrontCamera)
                     image.close()
-                    camera?.cameraControl?.enableTorch(false)
+                    _isFlashOn = false
+                    applyFlashState()
                     onCaptureCallback?.invoke(bytes)
                 }
 
                 override fun onError(exception: ImageCaptureException) {
                     exception.printStackTrace()
+                    _isFlashOn = false
+                    applyFlashState()
                 }
             }
         )

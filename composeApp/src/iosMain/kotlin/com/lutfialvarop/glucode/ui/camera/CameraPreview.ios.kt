@@ -107,9 +107,12 @@ actual class CameraController {
         }
 
         val delegate = PhotoCaptureDelegate { bytes ->
+            _isFlashOn = false
             applyTorch(false)
             activeDelegate = null
-            onCaptureCallback?.invoke(bytes)
+            if (bytes != null) {
+                onCaptureCallback?.invoke(bytes)
+            }
         }
         activeDelegate = delegate
         output.capturePhotoWithSettings(settings, delegate)
@@ -121,16 +124,19 @@ actual class CameraController {
 }
 
 private class PhotoCaptureDelegate(
-    private val onCaptured: (ByteArray) -> Unit
+    private val onCaptured: (ByteArray?) -> Unit
 ) : NSObject(), AVCapturePhotoCaptureDelegateProtocol {
     override fun captureOutput(
         output: AVCapturePhotoOutput,
         didFinishProcessingPhoto: AVCapturePhoto,
         error: NSError?
     ) {
-        if (error != null) return
-        val data = didFinishProcessingPhoto.fileDataRepresentation() ?: return
-        onCaptured(data.toByteArray())
+        if (error != null) {
+            onCaptured(null)
+            return
+        }
+        val data = didFinishProcessingPhoto.fileDataRepresentation()
+        onCaptured(data?.toByteArray())
     }
 }
 
