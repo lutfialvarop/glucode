@@ -27,6 +27,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.lutfialvarop.glucode.data.LocalDatabase
 import com.lutfialvarop.glucode.model.FoodRecord
 import com.lutfialvarop.glucode.theme.*
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.random.Random // Import Random bawaan Kotlin Multiplatform
 
 @Composable
@@ -122,6 +124,14 @@ fun CreateCardDialog(onDismiss: () -> Unit) {
                     // Tombol Simpan
                     Button(
                         onClick = {
+                            val now = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+                            val monthNames = listOf(
+                                "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+                                "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+                            )
+                            val todayDateString = "${now.date.day} ${monthNames[now.date.month.ordinal]} ${now.date.year}"
+                            val currentTimeString = "${now.hour.toString().padStart(2, '0')}:${now.minute.toString().padStart(2, '0')}"
+
                             val newFood = FoodRecord(
                                 id = Random.nextLong(0, Long.MAX_VALUE).toString(), // Gunakan Random Kotlin murni
                                 name = foodNameInput.ifEmpty { "Makanan Tanpa Nama" },
@@ -129,8 +139,8 @@ fun CreateCardDialog(onDismiss: () -> Unit) {
                                 fatGrams = fatInput.toFloatOrNull() ?: 0f,
                                 sugarGrams = sugarInput.toFloatOrNull() ?: 0f,
                                 natriumMg = natriumInput.toFloatOrNull() ?: 0f,
-                                date = "2 Juni 2026",
-                                time = "Baru saja",
+                                date = todayDateString,
+                                time = currentTimeString,
                                 isFavorite = false
                             )
 

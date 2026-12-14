@@ -62,8 +62,8 @@ fun BmiScreen(onGoalSet: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
-                        val currentMillis = 1780370562000L
-                        userAge = ((currentMillis - millis) / 31556952000L).toInt()
+                        val currentMillis = kotlin.time.Clock.System.now().toEpochMilliseconds()
+                        userAge = ((currentMillis - millis) / 31556952000L).toInt().coerceAtLeast(0)
                     }
                     showDatePicker = false
                 }) { Text("Pilih", color = GreenPrimary, fontWeight = FontWeight.Bold) }
