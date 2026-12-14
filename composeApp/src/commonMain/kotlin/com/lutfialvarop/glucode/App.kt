@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.lutfialvarop.glucode.data.DailySummaryManager
 import com.lutfialvarop.glucode.theme.GluCodeTheme
 import com.lutfialvarop.glucode.theme.GreenPrimary
 import com.lutfialvarop.glucode.ui.chatbot.ChatbotScreen
@@ -76,6 +77,9 @@ fun App() {
                 )
             }
             AppRootFlow.MAIN_APP -> {
+                LaunchedEffect(Unit) {
+                    DailySummaryManager.ensureDailySummaryGenerated()
+                }
                 // ==========================================
                 // INI ADALAH KODE MAIN APP KAMU YANG ASLI
                 // ==========================================

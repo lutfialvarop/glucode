@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.lutfialvarop.glucode.data.DailySummaryManager
 import com.lutfialvarop.glucode.data.LocalDatabase
 import com.lutfialvarop.glucode.model.DailyGoal
 import com.lutfialvarop.glucode.model.NutritionOverview
@@ -50,7 +51,13 @@ fun NutritionExpandedScreen(
 ) {
     // 1. Tarik Data Database & Settings
     val foodRecords by LocalDatabase.historyFlow.collectAsState()
+    val dailySummaryText by DailySummaryManager.summaryText.collectAsState()
+    val isGeneratingSummary by DailySummaryManager.isGenerating.collectAsState()
     val settings = remember { Settings() }
+
+    LaunchedEffect(Unit) {
+        DailySummaryManager.ensureDailySummaryGenerated()
+    }
 
     // State untuk Target Harian
     var maxCal by remember { mutableStateOf(settings.getInt("target_calories", 2100)) }
@@ -258,17 +265,38 @@ fun NutritionExpandedScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- KARTU RINGKASAN ---
-            Card(
-                colors = CardDefaults.cardColors(containerColor = CardBackground),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text("Ringkasan", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Anda sedang membangun gaya hidup yang lebih sehat 💪\nTerus pertahankan pencatatan makanan Anda!", fontSize = 14.sp, color = TextDarkGray)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("Data kalori dan nutrisi di atas diambil langsung dari riwayat makanan Anda.", fontSize = 14.sp, color = TextDarkGray)
+            if (isGeneratingSummary || !dailySummaryText.isNullOrBlank()) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = CardBackground),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text("Ringkasan", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        if (isGeneratingSummary) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CircularProgressIndicator(
+                                    color = GreenPrimary,
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    "Menyiapkan ringkasan harianmu...",
+                                    fontSize = 14.sp,
+                                    color = TextGray
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = dailySummaryText.orEmpty(),
+                                fontSize = 14.sp,
+                                color = TextDarkGray,
+                                lineHeight = 20.sp
+                            )
+                        }
+                    }
                 }
             }
 
