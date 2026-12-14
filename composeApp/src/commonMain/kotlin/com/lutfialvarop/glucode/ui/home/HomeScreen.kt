@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -86,9 +87,11 @@ fun HomeScreen(
                         ) {
                             Box(modifier = Modifier.size(130.dp), contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator(
-                                    progress = if (maxCalories > 0) (currentCalories.toFloat() / maxCalories).coerceIn(0f, 1f) else 0f,
+                                    progress = { if (maxCalories > 0) (currentCalories.toFloat() / maxCalories).coerceIn(0f, 1f) else 0f },
                                     color = OrangeCalories,
+                                    trackColor = OrangeCalories.copy(alpha = 0.2f),
                                     strokeWidth = 10.dp,
+                                    strokeCap = StrokeCap.Round,
                                     modifier = Modifier.fillMaxSize()
                                 )
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

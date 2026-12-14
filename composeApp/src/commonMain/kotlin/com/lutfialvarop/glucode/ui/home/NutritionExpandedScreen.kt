@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -130,9 +131,11 @@ fun NutritionExpandedScreen(
                 ) {
                     Box(modifier = Modifier.size(120.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(
-                            progress = if (currentOverview.goal.maxCalories > 0) (currentOverview.currentCalories.toFloat() / currentOverview.goal.maxCalories).coerceIn(0f, 1f) else 0f,
+                            progress = { if (currentOverview.goal.maxCalories > 0) (currentOverview.currentCalories.toFloat() / currentOverview.goal.maxCalories).coerceIn(0f, 1f) else 0f },
                             color = OrangeCalories,
+                            trackColor = OrangeCalories.copy(alpha = 0.2f),
                             strokeWidth = 10.dp,
+                            strokeCap = StrokeCap.Round,
                             modifier = Modifier.fillMaxSize()
                         )
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
