@@ -8,7 +8,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FlashOff
+import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,9 +30,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.lutfialvarop.glucode.model.ScanResult
 import com.lutfialvarop.glucode.theme.*
-import com.lutfialvarop.glucode.ui.components.HeaderComponent
 import com.lutfialvarop.glucode.ui.camera.CameraPreview
 import com.lutfialvarop.glucode.ui.camera.rememberCameraController
+import com.lutfialvarop.glucode.ui.components.HeaderComponent
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionState
 import dev.icerock.moko.permissions.PermissionsController
@@ -170,29 +173,76 @@ fun CameraScreenContent(
             }
         }
 
+        // Bingkai Panduan Scan
         if (!state.isCapturing && !state.isProcessingOcr) {
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .size(size = 250.dp)
-                    .border(width = 2.dp, color = Color.White.copy(alpha = 0.6f), shape = RoundedCornerShape(16.dp)),
+                    .border(
+                        width = 2.dp,
+                        color = Color.White.copy(alpha = 0.6f),
+                        shape = RoundedCornerShape(16.dp)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = null, tint = Color.White, modifier = Modifier.size(48.dp))
+                    Icon(
+                        Icons.Default.CameraAlt,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(48.dp)
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Arahkan kamera ke\nlabel informasi nilai gizi", textAlign = TextAlign.Center, color = Color.White)
+                    Text(
+                        "Arahkan kamera ke\nlabel informasi nilai gizi",
+                        textAlign = TextAlign.Center,
+                        color = Color.White
+                    )
                 }
             }
         }
 
+        // Bar Kontrol Kamera: [Flash] — [Shutter Foto] — [Flip Camera]
         if (!state.isCapturing && !state.isProcessingOcr) {
-            Box(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 32.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(32.dp)
             ) {
+                // 1. Tombol Flash (nonaktif otomatis saat memakai kamera depan)
+                val flashAvailable = !cameraController.isFrontCamera
                 Box(
                     modifier = Modifier
-                        .size(size = 72.dp)
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (cameraController.isFlashOn && flashAvailable) GreenPrimary
+                            else Color.Black.copy(alpha = 0.5f)
+                        )
+                        .clickable(enabled = flashAvailable) {
+                            cameraController.toggleFlash()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (cameraController.isFlashOn && flashAvailable) {
+                            Icons.Default.FlashOn
+                        } else {
+                            Icons.Default.FlashOff
+                        },
+                        contentDescription = "Toggle Flash",
+                        tint = if (flashAvailable) Color.White else Color.White.copy(alpha = 0.4f),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                // 2. Tombol Utama Ambil Foto
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
                         .clip(CircleShape)
                         .background(color = GreenPrimary)
                         .clickable {
@@ -201,7 +251,31 @@ fun CameraScreenContent(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = "Foto", tint = Color.White, modifier = Modifier.size(32.dp))
+                    Icon(
+                        Icons.Default.CameraAlt,
+                        contentDescription = "Foto",
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+
+                // 3. Tombol Flip Camera (Depan / Belakang)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .clickable {
+                            cameraController.flipCamera()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Cameraswitch,
+                        contentDescription = "Ganti Kamera",
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
         }
@@ -218,9 +292,28 @@ fun CameraScreenContent(
                     cameraController.resume()
                 },
                 onConsume = {
-                    // Menyimpan ke history dengan nama default untuk saat ini
                     viewModel.saveToHistory("Hasil Pemindaian AI")
                     cameraController.resume()
+                }
+            )
+        }
+
+        if (state.errorMessage != null) {
+            AlertDialog(
+                onDismissRequest = {
+                    viewModel.dismissSheet()
+                    cameraController.resume()
+                },
+                title = { Text("Terjadi Kesalahan", fontWeight = FontWeight.Bold, color = Color.Red) },
+                text = { Text(state.errorMessage) },
+                containerColor = Color.White,
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.dismissSheet()
+                        cameraController.resume()
+                    }) {
+                        Text("Coba Lagi", color = GreenPrimary, fontWeight = FontWeight.Bold)
+                    }
                 }
             )
         }
@@ -242,42 +335,98 @@ fun ScanResultSkeletonDialog() {
         ) {
             Column {
                 Box(modifier = Modifier.fillMaxWidth().background(GreenPrimary).padding(16.dp)) {
-                    Text("Menganalisis Gizi...", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White)
+                    Text(
+                        "Menganalisis Gizi...",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = Color.White
+                    )
                 }
 
-                Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     CircularProgressIndicator(color = GreenPrimary, modifier = Modifier.size(36.dp))
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Row(modifier = Modifier.fillMaxWidth().height(140.dp)) {
                         Column(modifier = Modifier.weight(1.1f).fillMaxHeight()) {
                             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                Box(modifier = Modifier.weight(1f).fillMaxHeight().background(skeletonColor, RoundedCornerShape(8.dp)))
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .background(skeletonColor, RoundedCornerShape(8.dp))
+                                )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Box(modifier = Modifier.weight(1f).fillMaxHeight().background(skeletonColor, RoundedCornerShape(8.dp)))
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .background(skeletonColor, RoundedCornerShape(8.dp))
+                                )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                Box(modifier = Modifier.weight(1f).fillMaxHeight().background(skeletonColor, RoundedCornerShape(8.dp)))
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .background(skeletonColor, RoundedCornerShape(8.dp))
+                                )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Box(modifier = Modifier.weight(1f).fillMaxHeight().background(skeletonColor, RoundedCornerShape(8.dp)))
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .background(skeletonColor, RoundedCornerShape(8.dp))
+                                )
                             }
                         }
                         Spacer(modifier = Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(0.9f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(modifier = Modifier.width(80.dp).height(20.dp).background(skeletonColor, RoundedCornerShape(4.dp)))
+                        Column(
+                            modifier = Modifier.weight(0.9f).fillMaxHeight(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(80.dp)
+                                    .height(20.dp)
+                                    .background(skeletonColor, RoundedCornerShape(4.dp))
+                            )
                             Spacer(modifier = Modifier.height(8.dp))
-                            Box(modifier = Modifier.fillMaxWidth().weight(1f).background(skeletonColor, RoundedCornerShape(12.dp)))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .background(skeletonColor, RoundedCornerShape(12.dp))
+                            )
                         }
                     }
 
                     Spacer(modifier = Modifier.height(24.dp))
-                    Box(modifier = Modifier.fillMaxWidth().height(40.dp).background(skeletonColor, RoundedCornerShape(4.dp)))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .background(skeletonColor, RoundedCornerShape(4.dp))
+                    )
                     Spacer(modifier = Modifier.height(24.dp))
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        Box(modifier = Modifier.weight(1f).height(48.dp).background(skeletonColor, CircleShape))
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .background(skeletonColor, CircleShape)
+                        )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Box(modifier = Modifier.weight(1.5f).height(48.dp).background(skeletonColor, CircleShape))
+                        Box(
+                            modifier = Modifier
+                                .weight(1.5f)
+                                .height(48.dp)
+                                .background(skeletonColor, CircleShape)
+                        )
                     }
                 }
             }
@@ -302,7 +451,13 @@ fun ScanResultDialog(
         ) {
             Column {
                 Box(modifier = Modifier.fillMaxWidth().background(GreenPrimary).padding(16.dp)) {
-                    Text("Hasil Pemindaian", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White, modifier = Modifier.align(Alignment.CenterStart))
+                    Text(
+                        "Hasil Pemindaian",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = Color.White,
+                        modifier = Modifier.align(Alignment.CenterStart)
+                    )
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier.align(Alignment.CenterEnd).size(24.dp)
@@ -311,11 +466,25 @@ fun ScanResultDialog(
                     }
                 }
 
-                Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        Text("Kandungan Gizi", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1.1f))
+                        Text(
+                            "Kandungan Gizi",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            modifier = Modifier.weight(1.1f)
+                        )
                         Spacer(modifier = Modifier.width(16.dp))
-                        Text("Rekomendasi", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center)
+                        Text(
+                            "Rekomendasi",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            modifier = Modifier.weight(0.9f),
+                            textAlign = TextAlign.Center
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -323,33 +492,69 @@ fun ScanResultDialog(
                     Row(modifier = Modifier.fillMaxWidth().height(140.dp)) {
                         Column(modifier = Modifier.weight(1.1f).fillMaxHeight()) {
                             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                SmallNutritionBox("Kalori", "${data.calories} kkal", OrangeCalories, Modifier.weight(1f).fillMaxHeight())
+                                SmallNutritionBox(
+                                    "Kalori",
+                                    "${data.calories} kkal",
+                                    OrangeCalories,
+                                    Modifier.weight(1f).fillMaxHeight()
+                                )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                SmallNutritionBox("Gula", "${data.sugarGrams.toInt()} g", RedSugar, Modifier.weight(1f).fillMaxHeight())
+                                SmallNutritionBox(
+                                    "Gula",
+                                    "${data.sugarGrams.toInt()} g",
+                                    RedSugar,
+                                    Modifier.weight(1f).fillMaxHeight()
+                                )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                // MENGGANTI WARNA BIRU MENJADI GREENPRIMARY
-                                SmallNutritionBox("Natrium", "${data.natriumMg.toInt()} mg", GreenPrimary, Modifier.weight(1f).fillMaxHeight())
+                                SmallNutritionBox(
+                                    "Natrium",
+                                    "${data.natriumMg.toInt()} mg",
+                                    GreenPrimary,
+                                    Modifier.weight(1f).fillMaxHeight()
+                                )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                SmallNutritionBox("Lemak", "${data.fatGrams.toInt()} g", YellowFat, Modifier.weight(1f).fillMaxHeight())
+                                SmallNutritionBox(
+                                    "Lemak",
+                                    "${data.fatGrams.toInt()} g",
+                                    YellowFat,
+                                    Modifier.weight(1f).fillMaxHeight()
+                                )
                             }
                         }
 
                         Spacer(modifier = Modifier.width(16.dp))
 
-                        Column(modifier = Modifier.weight(0.9f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(data.recommendation, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.Black)
+                        Column(
+                            modifier = Modifier.weight(0.9f).fillMaxHeight(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                data.recommendation,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                color = Color.Black
+                            )
                             Spacer(modifier = Modifier.height(8.dp))
 
-                            val gradeColor = if (data.grade == "F" || data.recommendation == "Hindari") RedSugar else GreenPrimary
+                            val gradeColor =
+                                if (data.grade == "F" || data.recommendation == "Hindari") RedSugar else GreenPrimary
                             Box(
-                                modifier = Modifier.fillMaxWidth().weight(1f).background(gradeColor, RoundedCornerShape(12.dp)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .background(gradeColor, RoundedCornerShape(12.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text("Skor", color = Color.White, fontSize = 14.sp)
-                                    Text(data.grade, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 48.sp)
+                                    Text(
+                                        data.grade,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 48.sp
+                                    )
                                 }
                             }
                         }
@@ -366,7 +571,10 @@ fun ScanResultDialog(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         OutlinedButton(
                             onClick = onDismiss,
                             modifier = Modifier.weight(1f).height(48.dp),
@@ -394,7 +602,12 @@ fun ScanResultDialog(
 }
 
 @Composable
-fun SmallNutritionBox(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
+fun SmallNutritionBox(
+    label: String,
+    value: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
     Box(
         modifier = modifier.background(color.copy(alpha = 0.8f), RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center

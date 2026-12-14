@@ -25,64 +25,26 @@ import com.lutfialvarop.glucode.theme.BackgroundLight
 import com.lutfialvarop.glucode.theme.GreenPrimary
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownTypography
-import io.ktor.client.*
-import io.ktor.client.call.*
-import io.ktor.client.plugins.contentnegotiation.*
-import io.ktor.client.request.*
-import io.ktor.serialization.kotlinx.json.*
+import glucode.composeapp.generated.resources.Res
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-
-// ==========================================
-// DTO (DATA MODELS)
-// ==========================================
-@Serializable
-data class PrivacyPolicyResponse(
-    val status: String = "",
-    val message: String = "",
-    val data: PrivacyPolicyData? = null
-)
-
-@Serializable
-data class PrivacyPolicyData(
-    val content: String = ""
-)
 
 @Composable
 fun OnboardingScreen(onAgreeClicked: () -> Unit) {
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(pageCount = { 3 }) // 3 Halaman Onboarding
 
-    // State untuk Pre-fetching Data
-    var privacyPolicyText by remember { mutableStateOf("Mengambil data...") }
+    // State untuk memuat Privacy Policy lokal dari composeResources/files/privacy_policy.md
+    var privacyPolicyText by remember { mutableStateOf("Memuat kebijakan privasi...") }
     var isLoading by remember { mutableStateOf(true) }
 
-    val httpClient = remember {
-        HttpClient {
-            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
-        }
-    }
-
-    // PRE-FETCHING: Tarik data SATU KALI saat layar pertama kali dibuka
     LaunchedEffect(Unit) {
-        coroutineScope.launch {
-            try {
-                val response: PrivacyPolicyResponse = httpClient
-                    .get("https://apiocr.lutfialvarop.com/privacy_policy")
-                    .body()
-
-                if (response.status == "success") {
-                    privacyPolicyText = response.data!!.content
-                } else {
-                    privacyPolicyText = "**Gagal memuat Privacy Policy.**\n\n${response.message}"
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-                privacyPolicyText = "**Koneksi Gagal.**\n\nPastikan Anda terhubung ke internet."
-            } finally {
-                isLoading = false
-            }
+        try {
+            privacyPolicyText = Res.readBytes("files/privacy_policy.md").decodeToString()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            privacyPolicyText = "**Gagal memuat Kebijakan Privasi.**\n\nSilakan coba buka ulang aplikasi."
+        } finally {
+            isLoading = false
         }
     }
 
